@@ -65,7 +65,7 @@ export class VisualData extends TestDataViewBuilder {
     ];
 
     // Shape of the data view after "Expand all down one level" on a Continent > Country hierarchy in Source.
-    public getDataViewWithExpandedSource(): DataView {
+    public getDataViewWithExpandedSource(rows: string[][] = this.valuesContinentCountryTarget): DataView {
         return this.createCategoricalDataViewBuilder([
             {
                 source: {
@@ -73,7 +73,7 @@ export class VisualData extends TestDataViewBuilder {
                     roles: { Source: true },
                     type: ValueType.fromDescriptor({ text: true })
                 },
-                values: this.valuesContinentCountryTarget.map(x => x[0])
+                values: rows.map(x => x[0])
             },
             {
                 source: {
@@ -81,7 +81,7 @@ export class VisualData extends TestDataViewBuilder {
                     roles: { Source: true },
                     type: ValueType.fromDescriptor({ text: true })
                 },
-                values: this.valuesContinentCountryTarget.map(x => x[1])
+                values: rows.map(x => x[1])
             },
             {
                 source: {
@@ -89,7 +89,7 @@ export class VisualData extends TestDataViewBuilder {
                     roles: { Target: true },
                     type: ValueType.fromDescriptor({ text: true })
                 },
-                values: this.valuesContinentCountryTarget.map(x => x[2])
+                values: rows.map(x => x[2])
             }
         ], [
                 {
@@ -99,7 +99,7 @@ export class VisualData extends TestDataViewBuilder {
                         isMeasure: true,
                         type: ValueType.fromDescriptor({ numeric: true }),
                     },
-                    values: getRandomNumbers(this.valuesContinentCountryTarget.length, 10, 100)
+                    values: getRandomNumbers(rows.length, 10, 100)
                 }
             ], ["Continent", "Country", VisualData.ColumnTarget, VisualData.ColumnWeight]
         ).build();

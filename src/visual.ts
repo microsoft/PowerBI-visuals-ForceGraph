@@ -329,6 +329,25 @@ export class ForceGraph implements IVisual {
             .join(" ");
     }
 
+    private static getExpandedLevelsKey(levels: DataViewCategoryColumn[], index: number): string {
+        return JSON.stringify(levels.map(level => level.values[index]));
+    }
+
+    private static getLinkKey(sourceKey: string, targetKey: string): string {
+        return JSON.stringify([sourceKey, targetKey]);
+    }
+
+    private static getLevelTooltips(
+        levels: DataViewCategoryColumn[],
+        formatters: IValueFormatter[],
+        index: number
+    ): VisualTooltipDataItem[] {
+        return levels.map((level, levelIndex) => ({
+            displayName: level.source.displayName,
+            value: `${formatters[levelIndex].format(level.values[index])}`
+        }));
+    }
+
     private static withCategoryLevels(
         builder: ISelectionIdBuilder,
         levels: DataViewCategoryColumn[],
@@ -417,22 +436,25 @@ export class ForceGraph implements IVisual {
         const isTargetExpanded: boolean = targetLevels.length > 1;
 
         for (let i = 0; i < targetCategories.length; i++) {
-            const source = isSourceExpanded
-                ? ForceGraph.getExpandedLevelsName(sourceLevels, sourceLevelFormatters, i)
-                : sourceCategories[i];
-            const target = isTargetExpanded
-                ? ForceGraph.getExpandedLevelsName(targetLevels, targetLevelFormatters, i)
-                : targetCategories[i];
+            const source: string = isSourceExpanded
+                ? ForceGraph.getExpandedLevelsKey(sourceLevels, i)
+                : `${sourceCategories[i]}`;
+            const target: string = isTargetExpanded
+                ? ForceGraph.getExpandedLevelsKey(targetLevels, i)
+                : `${targetCategories[i]}`;
             const targetType = targetTypeCategories[i];
             const sourceType = sourceTypeCategories[i];
             const linkType = linkTypeCategories[i];
             const weight = weightValues[i];
 
-            linkedByName[`${source},${target}`] = ForceGraph.DefaultValueOfExistingLink;
+            linkedByName[ForceGraph.getLinkKey(source, target)] = ForceGraph.DefaultValueOfExistingLink;
 
             if (!nodes[source]) {
                 nodes[source] = {
-                    name: isSourceExpanded ? source : sourceFormatter.format(source),
+                    key: source,
+                    name: isSourceExpanded
+                        ? ForceGraph.getExpandedLevelsName(sourceLevels, sourceLevelFormatters, i)
+                        : sourceFormatter.format(sourceCategories[i]),
                     hideLabel: false,
                     image: sourceType || ForceGraph.DefaultSourceType,
                     adj: {},
@@ -447,7 +469,10 @@ export class ForceGraph implements IVisual {
 
             if (!nodes[target]) {
                 nodes[target] = {
-                    name: isTargetExpanded ? target : targetFormatter.format(target),
+                    key: target,
+                    name: isTargetExpanded
+                        ? ForceGraph.getExpandedLevelsName(targetLevels, targetLevelFormatters, i)
+                        : targetFormatter.format(targetCategories[i]),
                     hideLabel: false,
                     image: targetType || ForceGraph.DefaultTargetType,
                     adj: {},
@@ -463,20 +488,26 @@ export class ForceGraph implements IVisual {
             const sourceNode: ForceGraphNode = nodes[source],
                 targetNode: ForceGraphNode = nodes[target];
 
-            sourceNode.adj[targetNode.name] = sourceNode.adj[targetNode.name] + 1 || ForceGraph.DefaultValueOfExistingLink;
-            targetNode.adj[sourceNode.name] = targetNode.adj[sourceNode.name] + 1 || ForceGraph.DefaultValueOfExistingLink;
+            sourceNode.adj[targetNode.key] = sourceNode.adj[targetNode.key] + 1 || ForceGraph.DefaultValueOfExistingLink;
+            targetNode.adj[sourceNode.key] = targetNode.adj[sourceNode.key] + 1 || ForceGraph.DefaultValueOfExistingLink;
 
-            const tooltipInfo: VisualTooltipDataItem[] = ForceGraphTooltipsFactory.build(
-                {
-                    Source: source,
-                    Target: target,
-                    Weight: weightFormatter ? weightFormatter.format(weight) : weight,
-                    LinkType: linkType,
-                    SourceType: sourceType,
-                    TargetType: targetType
-                },
-                dataView.metadata.columns
-            );
+            const tooltipInfo: VisualTooltipDataItem[] = [
+                ...(isSourceExpanded
+                    ? ForceGraph.getLevelTooltips(sourceLevels, sourceLevelFormatters, i)
+                    : ForceGraphTooltipsFactory.build({ Source: sourceCategories[i] }, dataView.metadata.columns)),
+                ...(isTargetExpanded
+                    ? ForceGraph.getLevelTooltips(targetLevels, targetLevelFormatters, i)
+                    : ForceGraphTooltipsFactory.build({ Target: targetCategories[i] }, dataView.metadata.columns)),
+                ...ForceGraphTooltipsFactory.build(
+                    {
+                        Weight: weightFormatter ? weightFormatter.format(weight) : weight,
+                        LinkType: linkType,
+                        SourceType: sourceType,
+                        TargetType: targetType
+                    },
+                    dataView.metadata.columns
+                )
+            ];
 
             const link: ForceGraphLink = {
                 source: sourceNode,
@@ -897,7 +928,7 @@ export class ForceGraph implements IVisual {
         this.forceSimulation.nodes(Object.values(this.data.nodes));
 
         this.forceSimulation.nodes().forEach((node: ForceGraphNode, index: number) => {
-            if (!thePreviousNodes[index] || thePreviousNodes[index].name !== node.name) {
+            if (!thePreviousNodes[index] || thePreviousNodes[index].key !== node.key) {
                 return;
             }
 
@@ -1047,21 +1078,21 @@ export class ForceGraph implements IVisual {
     }
 
     private isReachable(a: ForceGraphNode, b: ForceGraphNode): boolean {
-        if (a.name === b.name || this.data.linkedByName[a.name + "," + b.name]) {
+        if (a.key === b.key || this.data.linkedByName[ForceGraph.getLinkKey(a.key, b.key)]) {
             return true;
         }
 
         const visited = {};
 
-        for (const name in this.data.nodes) {
-            visited[name] = false;
+        for (const key in this.data.nodes) {
+            visited[key] = false;
         }
 
-        visited[a.name] = true;
+        visited[a.key] = true;
 
         const stack = [];
 
-        stack.push(a.name);
+        stack.push(a.key);
 
         while (stack.length > 0) {
             const cur = stack.pop(),
@@ -1069,7 +1100,7 @@ export class ForceGraph implements IVisual {
 
             if (node && node.adj) {
                 for (const nb in node.adj) {
-                    if (nb === b.name) {
+                    if (nb === b.key) {
                         return true;
                     }
 
@@ -1134,9 +1165,9 @@ export class ForceGraph implements IVisual {
     }
 
     private areNodesConnected(firstNode: ForceGraphNode, secondNode: ForceGraphNode): number | boolean {
-        return this.data.linkedByName[firstNode.name + "," + secondNode.name]
-            || this.data.linkedByName[secondNode.name + "," + firstNode.name]
-            || firstNode.name === secondNode.name;
+        return this.data.linkedByName[ForceGraph.getLinkKey(firstNode.key, secondNode.key)]
+            || this.data.linkedByName[ForceGraph.getLinkKey(secondNode.key, firstNode.key)]
+            || firstNode.key === secondNode.key;
     }
 
     public destroy(): void {
