@@ -105,6 +105,27 @@ export class VisualData extends TestDataViewBuilder {
         ).build();
     }
 
+    public getDataViewWithNumericSource(sources: number[], targets: string[]): DataView {
+        return this.createCategoricalDataViewBuilder([
+            {
+                source: {
+                    displayName: VisualData.ColumnSource,
+                    roles: { Source: true },
+                    type: ValueType.fromDescriptor({ numeric: true })
+                },
+                values: sources
+            },
+            {
+                source: {
+                    displayName: VisualData.ColumnTarget,
+                    roles: { Target: true },
+                    type: ValueType.fromDescriptor({ text: true })
+                },
+                values: targets
+            }
+        ], [], [VisualData.ColumnSource, VisualData.ColumnTarget]).build();
+    }
+
     public getDataView(columnNames?: string[]): DataView {
         columnNames = columnNames || [
             VisualData.ColumnSource,

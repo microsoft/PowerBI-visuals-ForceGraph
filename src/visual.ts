@@ -334,8 +334,9 @@ export class ForceGraph implements IVisual {
         return JSON.stringify(levels.map(level => level.values[index]));
     }
 
+    // String() matches the previous object-key coercion; the one-element tuple keeps it apart from expanded paths.
     private static getSingleLevelKey(value: PrimitiveValue): string {
-        return JSON.stringify([value]);
+        return JSON.stringify([String(value)]);
     }
 
     private static getLinkKey(sourceKey: string, targetKey: string): string {
@@ -998,7 +999,7 @@ export class ForceGraph implements IVisual {
                         this.nodes.each((otherNode: ForceGraphNode) => {
                             properties.text = this.data.formatter.format(otherNode.name);
                             const otherNodeTextRect: ITextRect = this.getTextRect(properties, otherNode.x, otherNode.y);
-                            if (!otherNode.hideLabel && node.name !== otherNode.name && this.isIntersect(curNodeTextRect, otherNodeTextRect)) {
+                            if (!otherNode.hideLabel && node.key !== otherNode.key && this.isIntersect(curNodeTextRect, otherNodeTextRect)) {
                                 node.hideLabel = true;
                                 return;
                             }

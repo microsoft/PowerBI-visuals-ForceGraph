@@ -43,7 +43,7 @@ export interface ISelectableDataPoint {
 }
 
 export interface ForceGraphNode extends Node, ISelectableDataPoint {
-    // Unique node id (raw value, or the raw level values of an expanded hierarchy); name is only the display label.
+    // Unique node id (the value, or the raw level values of an expanded hierarchy); name is only the display label.
     key: string;
     name: string;
     image: string;

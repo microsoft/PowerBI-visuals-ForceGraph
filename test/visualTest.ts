@@ -221,6 +221,12 @@ describe("ForceGraph", () => {
             expect(link.source).not.toBe(link.target);
         });
 
+        it("matches single-level numeric and text values as the same node", () => {
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithNumericSource([1, 2], ["2", "3"]));
+
+            expect((visualBuilder.nodes || []).length).toBe(3);
+        });
+
         it("expand all shows each hierarchy level as its own tooltip item", () => {
             visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource());
 
