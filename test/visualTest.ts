@@ -183,6 +183,60 @@ describe("ForceGraph", () => {
                 }
             });
         });
+
+        it("expand all down one level shows every level in the nodes", () => {
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource());
+
+            const nodeNames: string[] = Array.from(visualBuilder.nodes || []).map((node: HTMLElement) => node["__data__"].name);
+            const expectedSourceNames: string[] = defaultDataViewBuilder.valuesContinentCountryTarget.map(x => `${x[0]} ${x[1]}`);
+
+            expect(nodeNames.length).toBe(expectedSourceNames.length * 2);
+            expectedSourceNames.forEach(name => expect(nodeNames).toContain(name));
+            expect(nodeNames).not.toContain("America");
+        });
+
+        it("expand all keeps hierarchy paths with the same joined label as separate nodes", () => {
+            const rows: string[][] = [
+                ["A B", "C", "X"],
+                ["A", "B C", "Y"]
+            ];
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource(rows));
+
+            const sourceNodes = Array.from(visualBuilder.nodes || [])
+                .map((node: HTMLElement) => node["__data__"])
+                .filter(node => node.name === "A B C");
+
+            expect(sourceNodes.length).toBe(2);
+            expect(sourceNodes[0].key).not.toBe(sourceNodes[1].key);
+            sourceNodes.forEach(node => expect(node.links.length).toBe(1));
+        });
+
+        it("expand all keeps an expanded path and an equal-looking single-level value as separate nodes", () => {
+            const rows: string[][] = [["America", "Brazil", "[\"America\",\"Brazil\"]"]];
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource(rows));
+
+            const link = Array.from(visualBuilder.links || []).map((element: HTMLElement) => element["__data__"])[0];
+
+            expect((visualBuilder.nodes || []).length).toBe(2);
+            expect(link.source).not.toBe(link.target);
+        });
+
+        it("matches single-level numeric and text values as the same node", () => {
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithNumericSource([1, 2], ["2", "3"]));
+
+            expect((visualBuilder.nodes || []).length).toBe(3);
+        });
+
+        it("expand all shows each hierarchy level as its own tooltip item", () => {
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource());
+
+            const link = Array.from(visualBuilder.links || [])
+                .map((element: HTMLElement) => element["__data__"])
+                .find(data => data.target.name === "William");
+            const items: string[] = link.tooltipInfo.map((item: VisualTooltipDataItem) => `${item.displayName}=${item.value}`);
+
+            expect(items.slice(0, 3)).toEqual(["Continent=America", "Country=Brazil", "Target=William"]);
+        });
     });
 
     describe("Interactive link highlighting", () => {

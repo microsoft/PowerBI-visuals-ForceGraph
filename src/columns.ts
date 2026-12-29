@@ -44,6 +44,13 @@ export class ForceGraphColumns<T> {
             (n, i) => columns.filter(x => x.roles && x.roles[i])[0]);
     }
 
+    // After "Expand all down one level" the host sends one category column per hierarchy level for the role.
+    public static getCategoryColumnsByRole(dataView: DataView, roleName: string): DataViewCategoryColumn[] {
+        const categories: DataViewCategoryColumn[] = dataView?.categorical?.categories || [];
+
+        return categories.filter(x => x.source?.roles?.[roleName]);
+    }
+
     public static getCategoricalColumns(dataView: DataView) {
         const categorical: DataViewCategorical = dataView && dataView.categorical;
         const categories: DataViewCategoryColumn[] = categorical && categorical.categories || [];
