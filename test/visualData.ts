@@ -57,6 +57,54 @@ export class VisualData extends TestDataViewBuilder {
 
     public valuesWeight: number[] = getRandomNumbers(this.valuesSourceTarget.length, 10, 100);
 
+    public valuesContinentCountryTarget: string[][] = [
+        ["America", "Brazil", "William"],
+        ["America", "USA", "Olivia"],
+        ["Europe", "Portugal", "Daniel"],
+        ["Asia", "Japan", "Lucas"]
+    ];
+
+    // Shape of the data view after "Expand all down one level" on a Continent > Country hierarchy in Source.
+    public getDataViewWithExpandedSource(): DataView {
+        return this.createCategoricalDataViewBuilder([
+            {
+                source: {
+                    displayName: "Continent",
+                    roles: { Source: true },
+                    type: ValueType.fromDescriptor({ text: true })
+                },
+                values: this.valuesContinentCountryTarget.map(x => x[0])
+            },
+            {
+                source: {
+                    displayName: "Country",
+                    roles: { Source: true },
+                    type: ValueType.fromDescriptor({ text: true })
+                },
+                values: this.valuesContinentCountryTarget.map(x => x[1])
+            },
+            {
+                source: {
+                    displayName: VisualData.ColumnTarget,
+                    roles: { Target: true },
+                    type: ValueType.fromDescriptor({ text: true })
+                },
+                values: this.valuesContinentCountryTarget.map(x => x[2])
+            }
+        ], [
+                {
+                    source: {
+                        displayName: VisualData.ColumnWeight,
+                        roles: { Weight: true },
+                        isMeasure: true,
+                        type: ValueType.fromDescriptor({ numeric: true }),
+                    },
+                    values: getRandomNumbers(this.valuesContinentCountryTarget.length, 10, 100)
+                }
+            ], ["Continent", "Country", VisualData.ColumnTarget, VisualData.ColumnWeight]
+        ).build();
+    }
+
     public getDataView(columnNames?: string[]): DataView {
         columnNames = columnNames || [
             VisualData.ColumnSource,

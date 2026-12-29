@@ -183,6 +183,17 @@ describe("ForceGraph", () => {
                 }
             });
         });
+
+        it("expand all down one level shows every level in the nodes", () => {
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource());
+
+            const nodeNames: string[] = Array.from(visualBuilder.nodes || []).map((node: HTMLElement) => node["__data__"].name);
+            const expectedSourceNames: string[] = defaultDataViewBuilder.valuesContinentCountryTarget.map(x => `${x[0]} ${x[1]}`);
+
+            expect(nodeNames.length).toBe(expectedSourceNames.length * 2);
+            expectedSourceNames.forEach(name => expect(nodeNames).toContain(name));
+            expect(nodeNames).not.toContain("America");
+        });
     });
 
     describe("Interactive link highlighting", () => {

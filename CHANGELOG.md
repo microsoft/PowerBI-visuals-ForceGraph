@@ -1,3 +1,8 @@
+## 3.0.4.0
+
+### Fixes
+* Fixed "Expand all down one level" showing only the top level of the hierarchy: nodes now show all expanded levels
+
 ## 3.0.3.0
 
 ### Fixes

@@ -114,6 +114,7 @@ import { ExternalLinksTelemetry } from "./telemetry";
 import { ForceGraphBehavior } from "./behavior";
 
 import ISelectionManager = powerbi.extensibility.ISelectionManager;
+import ISelectionIdBuilder = powerbi.visuals.ISelectionIdBuilder;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
 import ISandboxExtendedColorPalette = powerbi.extensibility.ISandboxExtendedColorPalette;
 
@@ -312,6 +313,32 @@ export class ForceGraph implements IVisual {
         return ForceGraph.DefaultLinkColor;
     }
 
+    private static createLevelFormatters(levels: DataViewCategoryColumn[]): IValueFormatter[] {
+        return levels.map(level => valueFormatter.create({
+            format: valueFormatter.getFormatStringByColumn(level.source, true),
+        }));
+    }
+
+    private static getExpandedLevelsName(
+        levels: DataViewCategoryColumn[],
+        formatters: IValueFormatter[],
+        index: number
+    ): string {
+        return levels
+            .map((level, levelIndex) => formatters[levelIndex].format(level.values[index]))
+            .join(" ");
+    }
+
+    private static withCategoryLevels(
+        builder: ISelectionIdBuilder,
+        levels: DataViewCategoryColumn[],
+        index: number
+    ): ISelectionIdBuilder {
+        levels.forEach(level => builder.withCategory(level, index));
+
+        return builder;
+    }
+
     // eslint-disable-next-line max-lines-per-function
     public static converter(
         dataView: DataView,
@@ -382,9 +409,20 @@ export class ForceGraph implements IVisual {
             format: valueFormatter.getFormatStringByColumn(metadata.Target, true),
         });
 
+        const sourceLevels: DataViewCategoryColumn[] = ForceGraphColumns.getCategoryColumnsByRole(dataView, "Source");
+        const targetLevels: DataViewCategoryColumn[] = ForceGraphColumns.getCategoryColumnsByRole(dataView, "Target");
+        const sourceLevelFormatters: IValueFormatter[] = ForceGraph.createLevelFormatters(sourceLevels);
+        const targetLevelFormatters: IValueFormatter[] = ForceGraph.createLevelFormatters(targetLevels);
+        const isSourceExpanded: boolean = sourceLevels.length > 1;
+        const isTargetExpanded: boolean = targetLevels.length > 1;
+
         for (let i = 0; i < targetCategories.length; i++) {
-            const source = sourceCategories[i];
-            const target = targetCategories[i];
+            const source = isSourceExpanded
+                ? ForceGraph.getExpandedLevelsName(sourceLevels, sourceLevelFormatters, i)
+                : sourceCategories[i];
+            const target = isTargetExpanded
+                ? ForceGraph.getExpandedLevelsName(targetLevels, targetLevelFormatters, i)
+                : targetCategories[i];
             const targetType = targetTypeCategories[i];
             const sourceType = sourceTypeCategories[i];
             const linkType = linkTypeCategories[i];
@@ -394,15 +432,14 @@ export class ForceGraph implements IVisual {
 
             if (!nodes[source]) {
                 nodes[source] = {
-                    name: sourceFormatter.format(source),
+                    name: isSourceExpanded ? source : sourceFormatter.format(source),
                     hideLabel: false,
                     image: sourceType || ForceGraph.DefaultSourceType,
                     adj: {},
                     weight: 0,
                     selected: false,
                     links: [],
-                    identity: host.createSelectionIdBuilder()
-                        .withCategory(categorical.Source, i)
+                    identity: ForceGraph.withCategoryLevels(host.createSelectionIdBuilder(), sourceLevels, i)
                         .withMeasure(<string>categorical.Source.values[i])
                         .createSelectionId()
                 };
@@ -410,15 +447,14 @@ export class ForceGraph implements IVisual {
 
             if (!nodes[target]) {
                 nodes[target] = {
-                    name: targetFormatter.format(target),
+                    name: isTargetExpanded ? target : targetFormatter.format(target),
                     hideLabel: false,
                     image: targetType || ForceGraph.DefaultTargetType,
                     adj: {},
                     weight: 0,
                     selected: false,
                     links: [],
-                    identity: host.createSelectionIdBuilder()
-                        .withCategory(categorical.Target, i)
+                    identity: ForceGraph.withCategoryLevels(host.createSelectionIdBuilder(), targetLevels, i)
                         .withMeasure(<string>categorical.Target.values[i])
                         .createSelectionId()
                 };
@@ -453,10 +489,11 @@ export class ForceGraph implements IVisual {
                 linkType: linkType || ForceGraph.DefaultLinkType,
                 tooltipInfo: tooltipInfo,
                 selected: false,
-                identity: host.createSelectionIdBuilder()
-                    .withCategory(categorical.Source, i)
-                    .withMeasure(<string>categorical.Source.values[i])
-                    .withCategory(categorical.Target, i)
+                identity: ForceGraph.withCategoryLevels(
+                    ForceGraph.withCategoryLevels(host.createSelectionIdBuilder(), sourceLevels, i)
+                        .withMeasure(<string>categorical.Source.values[i]),
+                    targetLevels,
+                    i)
                     .withMeasure(<string>categorical.Target.values[i])
                     .createSelectionId()
             };
