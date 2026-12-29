@@ -85,6 +85,7 @@ import DataView = powerbi.DataView;
 import DataViewMetadataColumn = powerbi.DataViewMetadataColumn;
 import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumn = powerbi.DataViewValueColumn;
+import PrimitiveValue = powerbi.PrimitiveValue;
 import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
@@ -333,6 +334,10 @@ export class ForceGraph implements IVisual {
         return JSON.stringify(levels.map(level => level.values[index]));
     }
 
+    private static getSingleLevelKey(value: PrimitiveValue): string {
+        return JSON.stringify([value]);
+    }
+
     private static getLinkKey(sourceKey: string, targetKey: string): string {
         return JSON.stringify([sourceKey, targetKey]);
     }
@@ -438,10 +443,10 @@ export class ForceGraph implements IVisual {
         for (let i = 0; i < targetCategories.length; i++) {
             const source: string = isSourceExpanded
                 ? ForceGraph.getExpandedLevelsKey(sourceLevels, i)
-                : `${sourceCategories[i]}`;
+                : ForceGraph.getSingleLevelKey(sourceCategories[i]);
             const target: string = isTargetExpanded
                 ? ForceGraph.getExpandedLevelsKey(targetLevels, i)
-                : `${targetCategories[i]}`;
+                : ForceGraph.getSingleLevelKey(targetCategories[i]);
             const targetType = targetTypeCategories[i];
             const sourceType = sourceTypeCategories[i];
             const linkType = linkTypeCategories[i];

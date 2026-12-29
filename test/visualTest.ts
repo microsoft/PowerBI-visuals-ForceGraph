@@ -211,6 +211,16 @@ describe("ForceGraph", () => {
             sourceNodes.forEach(node => expect(node.links.length).toBe(1));
         });
 
+        it("expand all keeps an expanded path and an equal-looking single-level value as separate nodes", () => {
+            const rows: string[][] = [["America", "Brazil", "[\"America\",\"Brazil\"]"]];
+            visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource(rows));
+
+            const link = Array.from(visualBuilder.links || []).map((element: HTMLElement) => element["__data__"])[0];
+
+            expect((visualBuilder.nodes || []).length).toBe(2);
+            expect(link.source).not.toBe(link.target);
+        });
+
         it("expand all shows each hierarchy level as its own tooltip item", () => {
             visualBuilder.updateFlushAllD3Transitions(defaultDataViewBuilder.getDataViewWithExpandedSource());
 
